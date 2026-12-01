@@ -38,15 +38,9 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/csv" />
-                <data android:mimeType="text/comma-separated-values" />
-                <data android:mimeType="text/tab-separated-values" />
-                <data android:mimeType="text/plain" />
-                <data android:mimeType="application/csv" />
-                <data android:mimeType="application/x-csv" />
-                <data android:mimeType="application/json" />
-                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="*/*" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

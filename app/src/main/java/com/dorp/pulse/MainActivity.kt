@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         val action = intent?.action ?: return
-        if (action != Intent.ACTION_SEND && action != Intent.ACTION_VIEW) return
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE && action != Intent.ACTION_VIEW) return
         val text = extractSharedText(intent)
         if (!text.isNullOrBlank()) {
             pendingImportText = text
@@ -148,11 +148,14 @@ class MainActivity : ComponentActivity() {
     private fun extractSharedText(intent: Intent): String? {
         val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                ?: intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)?.firstOrNull()
         } else {
             @Suppress("DEPRECATION")
-            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                ?: intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.firstOrNull()
         }
-        val uri = streamUri ?: intent.data
+        val clipUri: Uri? = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+        val uri = streamUri ?: clipUri ?: intent.data
         if (uri != null) {
             val fromUri = runCatching {
                 contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
@@ -160,6 +163,7 @@ class MainActivity : ComponentActivity() {
             if (!fromUri.isNullOrBlank()) return fromUri
         }
         return intent.getStringExtra(Intent.EXTRA_TEXT)
+            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
     }
 }
 
