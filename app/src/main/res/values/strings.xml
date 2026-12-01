@@ -368,4 +368,16 @@
     <string name="t_rdp_offline">Port %1$d unreachable on %2$s</string>
     <string name="t_rdp_no_app">No RDP client app found. Install Windows App (Microsoft Remote Desktop) or share the .rdp file.</string>
     <string name="t_rdp_note">Checks TCP reachability on the RDP port (default 3389) and launches your installed RDP client app (e.g. Windows App) or exports an .rdp config.</string>
+    <string name="import_history">Import history</string>
+    <string name="import_choose_file">Choose CSV / JSON file</string>
+    <string name="import_paste_label">Or paste CSV / JSON text here</string>
+    <string name="import_paste_hint">Paste exported Speedtest / Pulse / CLI data…</string>
+    <string name="import_preview_found">Found %1$d results (%2$s)</string>
+    <string name="import_preview_none">No valid results detected yet</string>
+    <string name="import_action">Import %d</string>
+    <string name="import_done">Imported %d results</string>
+    <string name="import_none_new">All results were already in your history</string>
+    <string name="import_file_error">Could not read the selected file</string>
+    <string name="import_guide_title">How to export from Speedtest (Ookla)</string>
+    <string name="import_guide_body">1. In the Speedtest app: open Results → Export/Share as CSV, OR sign in at speedtest.net/results and click "Export Results".\n2. Also supports Ookla Speedtest CLI (CSV/JSON), speedtest-cli, Pulse CSV/JSON, and Excel/Sheets tables.</string>
 </resources>

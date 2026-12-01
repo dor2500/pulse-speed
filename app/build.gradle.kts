@@ -26,8 +26,8 @@ android {
         applicationId = "com.dorp.pulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.10.1"
+        versionCode = 20
+        versionName = "1.10.2"
     }
 
     // "github" is the sideloaded build that updates itself from GitHub Releases.
@@ -113,4 +113,7 @@ dependencies {
 
     // WebSocket client for M-Lab's NDT7 test
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

@@ -244,6 +244,7 @@ private fun AppRoot(vm: MainViewModel) {
                         }
                         activity?.startActivity(Intent.createChooser(intent, "Export History"))
                     },
+                    onImport = vm::importHistory,
                     onOpen = { openResult = it },
                     contentPadding = padding,
                 )

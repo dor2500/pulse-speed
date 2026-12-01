@@ -117,6 +117,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         historyStore.clear()
         cloud.pushCleared(times)
     }
+
+    fun importHistory(results: List<TestResult>): Int {
+        val added = historyStore.addAll(results)
+        if (added > 0) cloud.pushBatch(results)
+        return added
+    }
     private val engine = SpeedTestEngine()
 
     private val _state = MutableStateFlow(TestUiState(network = currentNetwork(app)))

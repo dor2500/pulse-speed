@@ -329,6 +329,16 @@ class CloudSync(private val app: Application, private val history: HistoryStore,
         results(uid).document(r.time.toString()).set(toMap(r))
     }
 
+    fun pushBatch(list: List<TestResult>) {
+        val uid = syncedUid ?: return
+        if (list.isEmpty()) return
+        list.chunked(400).forEach { chunk ->
+            val batch = db!!.batch()
+            chunk.forEach { r -> batch.set(results(uid).document(r.time.toString()), toMap(r)) }
+            batch.commit()
+        }
+    }
+
     fun pushDeleted(time: Long) {
         val uid = syncedUid ?: return
         results(uid).document(time.toString()).delete()
@@ -373,6 +383,6 @@ class CloudSync(private val app: Application, private val history: HistoryStore,
 
     private companion object {
         const val TAG = "PulseCloud"
-        const val MAX_SYNCED = 200
+        const val MAX_SYNCED = 1000
     }
 }

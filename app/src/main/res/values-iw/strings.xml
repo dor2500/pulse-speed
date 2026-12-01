@@ -370,4 +370,16 @@
     <string name="t_rdp_offline">פורט %1$d לא זמין ב-%2$s</string>
     <string name="t_rdp_no_app">לא נמצאה אפליקציית RDP מותקנת. התקינו את Windows App (Microsoft Remote Desktop) או שתפו קובץ .rdp.</string>
     <string name="t_rdp_note">בודק זמינות TCP בפורט RDP (ברירת מחדל 3389) ופותח את אפליקציית ה-RDP המותקנת במכשיר (כמו Windows App) או מייצא קובץ .rdp.</string>
+    <string name="import_history">ייבוא היסטוריה</string>
+    <string name="import_choose_file">בחר קובץ CSV / JSON</string>
+    <string name="import_paste_label">או הדבק כאן טקסט CSV / JSON</string>
+    <string name="import_paste_hint">הדבק נתונים שיוצאו מ-Speedtest / Pulse / CLI…</string>
+    <string name="import_preview_found">נמצאו %1$d בדיקות (%2$s)</string>
+    <string name="import_preview_none">עדיין לא זוהו בדיקות תקינות</string>
+    <string name="import_action">ייבא %d</string>
+    <string name="import_done">יובאו %d בדיקות להיסטוריה</string>
+    <string name="import_none_new">כל הבדיקות כבר קיימות בהיסטוריה</string>
+    <string name="import_file_error">לא ניתן לקרוא את הקובץ שנבחר</string>
+    <string name="import_guide_title">איך לייצא מ-Speedtest הרשמית (Ookla)?</string>
+    <string name="import_guide_body">1. באפליקציית Speedtest: היכנסו ללשונית התוצאות (Results) ← ייצוא/שיתוף כ-CSV, או היכנסו לאתר speedtest.net/results עם החשבון ולחצו על Export Results.\n2. תומך גם ב-Ookla Speedtest CLI (CSV/JSON), speedtest-cli, גיבוי CSV/JSON של Pulse וטבלאות מאקסל.</string>
 </resources>

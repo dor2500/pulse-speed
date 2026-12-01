@@ -1,6 +1,9 @@
 package com.dorp.pulse.ui
 
 import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,17 +32,21 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -70,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dorp.pulse.R
+import com.dorp.pulse.data.HistoryImporter
 import com.dorp.pulse.data.NetworkKind
 import com.dorp.pulse.data.SpeedUnit
 import com.dorp.pulse.data.TestResult
@@ -83,11 +91,13 @@ fun HistoryScreen(
     onDelete: (Long) -> Unit,
     onClear: () -> Unit,
     onExportCsv: () -> Unit,
+    onImport: (List<TestResult>) -> Int,
     onOpen: (Long) -> Unit,
     contentPadding: PaddingValues,
 ) {
     var confirmClear by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Long?>(null) }
+    var showImport by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
     val shown = when (filter) {
         HistoryFilter.ALL -> items
@@ -125,6 +135,13 @@ fun HistoryScreen(
         )
     }
 
+    if (showImport) {
+        ImportHistoryDialog(
+            onDismiss = { showImport = false },
+            onImport = onImport,
+        )
+    }
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -143,6 +160,9 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = { showImport = true }) {
+                    Icon(Icons.Rounded.UploadFile, stringResource(R.string.import_history))
+                }
                 if (items.isNotEmpty()) {
                     IconButton(onClick = onExportCsv) {
                         Icon(Icons.Rounded.Share, stringResource(R.string.export_csv))
@@ -418,4 +438,114 @@ private fun DataLabel(icon: ImageVector, text: String, container: Color, content
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@Composable
+private fun ImportHistoryDialog(
+    onDismiss: () -> Unit,
+    onImport: (List<TestResult>) -> Int,
+) {
+    val context = LocalContext.current
+    var rawText by remember { mutableStateOf("") }
+    val parsed = remember(rawText) {
+        if (rawText.isBlank()) null else HistoryImporter.parse(rawText)
+    }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val content = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (content != null) {
+                rawText = content
+            } else {
+                Toast.makeText(context, R.string.import_file_error, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.UploadFile, null) },
+        title = { Text(stringResource(R.string.import_history)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        filePicker.launch(
+                            arrayOf("text/*", "application/json", "text/csv", "text/comma-separated-values", "*/*")
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.UploadFile, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.import_choose_file))
+                }
+
+                OutlinedTextField(
+                    value = rawText,
+                    onValueChange = { rawText = it },
+                    label = { Text(stringResource(R.string.import_paste_label)) },
+                    placeholder = { Text(stringResource(R.string.import_paste_hint)) },
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (parsed != null) {
+                    val statusText = if (parsed.items.isNotEmpty()) {
+                        stringResource(R.string.import_preview_found, parsed.items.size, parsed.formatName)
+                    } else {
+                        stringResource(R.string.import_preview_none)
+                    }
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (parsed.items.isNotEmpty()) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.import_guide_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            stringResource(R.string.import_guide_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val count = parsed?.items?.size ?: 0
+            Button(
+                enabled = count > 0,
+                onClick = {
+                    val items = parsed?.items.orEmpty()
+                    val added = onImport(items)
+                    val msg = if (added > 0) context.getString(R.string.import_done, added)
+                    else context.getString(R.string.import_none_new)
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                },
+            ) {
+                Text(stringResource(R.string.import_action, count))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

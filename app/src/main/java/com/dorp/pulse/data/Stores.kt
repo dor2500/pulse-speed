@@ -102,6 +102,15 @@ class HistoryStore(context: Context) {
     val items: StateFlow<List<TestResult>> = _items.asStateFlow()
 
     fun add(result: TestResult) = save((listOf(result) + _items.value).take(MAX_ITEMS))
+    fun addAll(results: List<TestResult>): Int {
+        if (results.isEmpty()) return 0
+        val existingTimes = _items.value.mapTo(HashSet()) { it.time }
+        val newItems = results.filter { it.time !in existingTimes }
+        if (newItems.isEmpty()) return 0
+        val merged = (_items.value + newItems).distinctBy { it.time }.sortedByDescending { it.time }.take(MAX_ITEMS)
+        save(merged)
+        return newItems.size
+    }
     fun delete(time: Long) = save(_items.value.filterNot { it.time == time })
     fun clear() = save(emptyList())
     /** Replaces the whole list, newest first (used by cloud sync). */
@@ -177,7 +186,7 @@ class HistoryStore(context: Context) {
     }.getOrDefault(emptyList())
 
     private companion object {
-        const val MAX_ITEMS = 200
+        const val MAX_ITEMS = 1000
     }
 }
 
