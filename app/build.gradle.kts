@@ -26,8 +26,8 @@ android {
         applicationId = "com.dorp.pulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.10.2"
+        versionCode = 21
+        versionName = "1.10.3"
     }
 
     // "github" is the sideloaded build that updates itself from GitHub Releases.

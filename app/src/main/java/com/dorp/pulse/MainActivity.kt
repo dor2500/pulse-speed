@@ -2,6 +2,8 @@ package com.dorp.pulse
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -92,6 +94,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_START_TEST = "start_test"
     }
 
+    private var pendingImportText by mutableStateOf<String?>(null)
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(localizedContext(newBase))
     }
@@ -101,6 +105,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val autoStart = intent?.getBooleanExtra(EXTRA_START_TEST, false) == true
         if (autoStart) intent?.removeExtra(EXTRA_START_TEST)
+        handleIncomingIntent(intent)
         setContent {
             val vm: MainViewModel = viewModel()
             androidx.compose.runtime.LaunchedEffect(autoStart) {
@@ -116,14 +121,54 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             PulseTheme(settings.theme, settings.dynamicColor) {
-                AppRoot(vm)
+                AppRoot(
+                    vm = vm,
+                    pendingImportText = pendingImportText,
+                    onConsumeImport = { pendingImportText = null },
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_VIEW) return
+        val text = extractSharedText(intent)
+        if (!text.isNullOrBlank()) {
+            pendingImportText = text
+        }
+    }
+
+    private fun extractSharedText(intent: Intent): String? {
+        val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        val uri = streamUri ?: intent.data
+        if (uri != null) {
+            val fromUri = runCatching {
+                contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (!fromUri.isNullOrBlank()) return fromUri
+        }
+        return intent.getStringExtra(Intent.EXTRA_TEXT)
     }
 }
 
 @Composable
-private fun AppRoot(vm: MainViewModel) {
+private fun AppRoot(
+    vm: MainViewModel,
+    pendingImportText: String?,
+    onConsumeImport: () -> Unit,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settingsStore.settings.collectAsStateWithLifecycle()
     val history by vm.historyStore.items.collectAsStateWithLifecycle()
@@ -151,6 +196,12 @@ private fun AppRoot(vm: MainViewModel) {
     }
     val activity = LocalActivity.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(pendingImportText) {
+        if (!pendingImportText.isNullOrBlank()) {
+            openResult = null
+            tab = 2
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -247,6 +298,8 @@ private fun AppRoot(vm: MainViewModel) {
                     onImport = vm::importHistory,
                     onOpen = { openResult = it },
                     contentPadding = padding,
+                    initialImportText = pendingImportText,
+                    onConsumeInitialImport = onConsumeImport,
                 )
                 }
                 else -> SettingsScreen(

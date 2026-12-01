@@ -94,10 +94,20 @@ fun HistoryScreen(
     onImport: (List<TestResult>) -> Int,
     onOpen: (Long) -> Unit,
     contentPadding: PaddingValues,
+    initialImportText: String? = null,
+    onConsumeInitialImport: () -> Unit = {},
 ) {
     var confirmClear by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Long?>(null) }
     var showImport by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(initialImportText) {
+        if (!initialImportText.isNullOrBlank()) {
+            pendingImport = initialImportText
+            showImport = true
+            onConsumeInitialImport()
+        }
+    }
     var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
     val shown = when (filter) {
         HistoryFilter.ALL -> items
@@ -137,7 +147,11 @@ fun HistoryScreen(
 
     if (showImport) {
         ImportHistoryDialog(
-            onDismiss = { showImport = false },
+            initialText = pendingImport,
+            onDismiss = {
+                showImport = false
+                pendingImport = ""
+            },
             onImport = onImport,
         )
     }
@@ -442,11 +456,12 @@ private fun DataLabel(icon: ImageVector, text: String, container: Color, content
 
 @Composable
 private fun ImportHistoryDialog(
+    initialText: String = "",
     onDismiss: () -> Unit,
     onImport: (List<TestResult>) -> Int,
 ) {
     val context = LocalContext.current
-    var rawText by remember { mutableStateOf("") }
+    var rawText by remember(initialText) { mutableStateOf(initialText) }
     val parsed = remember(rawText) {
         if (rawText.isBlank()) null else HistoryImporter.parse(rawText)
     }
