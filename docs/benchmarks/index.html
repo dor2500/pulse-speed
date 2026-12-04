@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulse — Live Multi/Single Speed Test Benchmarks</title>
+<title>Pulse — 50 Live Multi/Single Speed Test Benchmarks</title>
 <style>
   :root {
     --bg: #0e1514;
@@ -16,6 +16,7 @@
     --tertiary: #a5c8ff;
     --good: #66bb6a;
     --warn: #ffa726;
+    --bad: #ef5350;
   }
   * { box-sizing: border-box; }
   body {
@@ -25,13 +26,14 @@
     color: var(--text);
     line-height: 1.5;
   }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 18px 64px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 18px 64px; }
   header {
     display: flex; flex-wrap: wrap; gap: 16px;
     align-items: center; justify-content: space-between;
     margin-bottom: 24px;
   }
   h1 { margin: 0; font-size: 1.75rem; color: var(--primary); }
+  h2 { margin: 24px 0 12px; font-size: 1.15rem; color: var(--text); }
   .sub { color: var(--muted); margin-top: 4px; font-size: 0.95rem; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; }
   .btn {
@@ -39,12 +41,12 @@
     padding: 9px 15px; border-radius: 999px;
     background: var(--card-alt); color: var(--text);
     text-decoration: none; font-size: 0.88rem; font-weight: 500;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border); cursor: pointer;
   }
   .btn.primary { background: var(--primary); color: #05201f; border-color: transparent; font-weight: 600; }
   .summary {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px; margin-bottom: 24px;
+    gap: 12px; margin-bottom: 20px;
   }
   .stat {
     background: var(--card); border: 1px solid var(--border);
@@ -53,22 +55,30 @@
   .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
   .stat-value { font-size: 1.55rem; font-weight: 700; margin-top: 4px; color: var(--primary); }
   .stat-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; align-items: center; }
+  .chip {
+    padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); font-size: 0.85rem;
+    font-weight: 500; cursor: pointer;
+  }
+  .chip.active { background: rgba(79,216,212,0.18); color: var(--primary); border-color: rgba(79,216,212,0.45); }
   .table-wrap {
     background: var(--card); border: 1px solid var(--border);
-    border-radius: 20px; overflow-x: auto;
+    border-radius: 20px; overflow-x: auto; margin-bottom: 20px;
   }
   table { width: 100%; border-collapse: collapse; min-width: 760px; }
-  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
-  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.91rem; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
   tr:last-child td { border-bottom: none; }
   .pill {
     display: inline-block; padding: 3px 10px; border-radius: 999px;
-    font-size: 0.78rem; font-weight: 600;
+    font-size: 0.76rem; font-weight: 600;
   }
   .pill.multi { background: rgba(79,216,212,0.16); color: var(--primary); }
   .pill.single { background: rgba(165,200,255,0.16); color: var(--tertiary); }
   .grade { font-weight: 700; color: var(--good); }
   .grade.c { color: var(--warn); }
+  .grade.d { color: var(--bad); }
   .num { font-variant-numeric: tabular-nums; font-weight: 600; }
   .down { color: var(--primary); }
   .up { color: var(--tertiary); }
@@ -79,8 +89,8 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>Pulse Speed — Live Engine Benchmarks</h1>
-      <div class="sub">10 real speed tests run with Pulse's Kotlin engine (v1.11.0) across all 5 sources in Multi &amp; Single modes.</div>
+      <h1>Pulse Speed — 50 Live Engine Benchmarks</h1>
+      <div class="sub">10 real speed tests per service (5 Multi + 5 Single) run with Pulse's Kotlin engine (v1.11.0).</div>
     </div>
     <div class="actions">
       <a class="btn primary" href="../app/">Open Pulse Web</a>
@@ -91,6 +101,26 @@
   </header>
 
   <section class="summary" id="summary"></section>
+
+  <h2>Average by Service (Multi vs Single)</h2>
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Tests</th>
+          <th>Multi Avg Down</th>
+          <th>Single Avg Down</th>
+          <th>Avg Upload</th>
+          <th>Avg Ping</th>
+        </tr>
+      </thead>
+      <tbody id="averages"></tbody>
+    </table>
+  </section>
+
+  <h2>All 50 Test Runs</h2>
+  <div class="filters" id="filters"></div>
 
   <section class="table-wrap">
     <table>
@@ -115,9 +145,61 @@
 </div>
 
 <script>
+let allItems = [];
+let selectedService = "ALL";
+let selectedMode = "ALL";
+
+function avg(arr, fn) {
+  return arr.length ? arr.reduce((s, x) => s + fn(x), 0) / arr.length : 0;
+}
+
+function renderFilters() {
+  const services = ["ALL", ...new Set(allItems.map(x => x.source))];
+  const modes = ["ALL", "MULTI", "SINGLE"];
+  const svcHtml = services.map(s => {
+    const count = s === "ALL" ? allItems.length : allItems.filter(x => x.source === s).length;
+    const label = s === "ALL" ? `All Services (${count})` : `${s} (${count})`;
+    return `<button class="chip ${selectedService === s ? "active" : ""}" onclick="setService('${s}')">${label}</button>`;
+  }).join("");
+  const modeHtml = modes.map(m => {
+    const label = m === "ALL" ? "All Modes" : m;
+    return `<button class="chip ${selectedMode === m ? "active" : ""}" onclick="setMode('${m}')">${label}</button>`;
+  }).join("");
+  document.getElementById("filters").innerHTML = svcHtml + `<span style="width:12px"></span>` + modeHtml;
+}
+
+function setService(s) { selectedService = s; renderFilters(); renderRows(); }
+function setMode(m) { selectedMode = m; renderFilters(); renderRows(); }
+
+function renderRows() {
+  const shown = allItems.filter(r =>
+    (selectedService === "ALL" || r.source === selectedService) &&
+    (selectedMode === "ALL" || r.mode === selectedMode)
+  );
+  document.getElementById("rows").innerHTML = shown.map(r => {
+    const modeClass = r.mode === "MULTI" ? "multi" : "single";
+    const g = r.bufferbloatGrade || "";
+    const gradeClass = g.startsWith("D") || g.startsWith("F") ? "d" : g.startsWith("C") ? "c" : "";
+    return `
+      <tr>
+        <td>${r.index}</td>
+        <td><strong>${r.source}</strong></td>
+        <td><span class="pill ${modeClass}">${r.mode}</span></td>
+        <td class="num">${r.downStreams ?? 1}↓ / ${r.upStreams ?? 1}↑</td>
+        <td class="num down">${r.downloadMbps.toFixed(2)} Mbps</td>
+        <td class="num up">${r.uploadMbps.toFixed(2)} Mbps</td>
+        <td class="num">${r.pingMs.toFixed(1)} ms <span style="color:var(--muted);font-weight:400">(±${r.jitterMs.toFixed(1)})</span></td>
+        <td><span class="grade ${gradeClass}">${g || "—"}</span></td>
+        <td>${r.server || "—"}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
 fetch("latest.json")
   .then(r => r.json())
   .then(items => {
+    allItems = items;
     const ok = items.filter(x => x.status === "OK");
     const peakDown = ok.reduce((a, b) => b.downloadMbps > a.downloadMbps ? b : a, ok[0]);
     const peakUp = ok.reduce((a, b) => b.uploadMbps > a.uploadMbps ? b : a, ok[0]);
@@ -127,7 +209,7 @@ fetch("latest.json")
       <div class="stat">
         <div class="stat-label">Tests Passed</div>
         <div class="stat-value">${ok.length} / ${items.length}</div>
-        <div class="stat-sub">5 providers · Multi &amp; Single</div>
+        <div class="stat-sub">10 per service · Multi &amp; Single</div>
       </div>
       <div class="stat">
         <div class="stat-label">Peak Download</div>
@@ -146,23 +228,25 @@ fetch("latest.json")
       </div>
     `;
 
-    document.getElementById("rows").innerHTML = items.map(r => {
-      const modeClass = r.mode === "MULTI" ? "multi" : "single";
-      const gradeClass = (r.bufferbloatGrade || "").startsWith("C") ? "c" : "";
+    const services = [...new Set(ok.map(x => x.source))];
+    document.getElementById("averages").innerHTML = services.map(s => {
+      const list = ok.filter(x => x.source === s);
+      const multi = list.filter(x => x.mode === "MULTI");
+      const single = list.filter(x => x.mode === "SINGLE");
       return `
         <tr>
-          <td>${r.index}</td>
-          <td><strong>${r.source}</strong></td>
-          <td><span class="pill ${modeClass}">${r.mode}</span></td>
-          <td class="num">${r.downStreams ?? 1}↓ / ${r.upStreams ?? 1}↑</td>
-          <td class="num down">${r.downloadMbps.toFixed(2)} Mbps</td>
-          <td class="num up">${r.uploadMbps.toFixed(2)} Mbps</td>
-          <td class="num">${r.pingMs.toFixed(1)} ms <span style="color:var(--muted);font-weight:400">(±${r.jitterMs.toFixed(1)})</span></td>
-          <td><span class="grade ${gradeClass}">${r.bufferbloatGrade || "—"}</span></td>
-          <td>${r.server || "—"}</td>
+          <td><strong>${s}</strong></td>
+          <td class="num">${list.length}</td>
+          <td class="num down">${avg(multi, x => x.downloadMbps).toFixed(1)} Mbps</td>
+          <td class="num down">${avg(single, x => x.downloadMbps).toFixed(1)} Mbps</td>
+          <td class="num up">${avg(list, x => x.uploadMbps).toFixed(1)} Mbps</td>
+          <td class="num">${avg(list, x => x.pingMs).toFixed(1)} ms</td>
         </tr>
       `;
     }).join("");
+
+    renderFilters();
+    renderRows();
 
     if (ok.length) {
       document.getElementById("footer").textContent = "Measured on " + ok[0].date + " using Pulse SpeedTestEngine";

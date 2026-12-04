@@ -17,21 +17,21 @@ class LiveBenchmarkRunnerTest {
     private data class RunSpec(val source: TestSource, val mode: ConnectionMode)
 
     @Test
-    fun runAllTenBenchmarks() = runBlocking {
+    fun runAllFiftyBenchmarks() = runBlocking {
         val engine = SpeedTestEngine()
-        val durationMs = 6_000L
-        val specs = listOf(
-            RunSpec(TestSource.CLOUDFLARE, ConnectionMode.MULTI),
-            RunSpec(TestSource.CLOUDFLARE, ConnectionMode.SINGLE),
-            RunSpec(TestSource.OOKLA, ConnectionMode.MULTI),
-            RunSpec(TestSource.OOKLA, ConnectionMode.SINGLE),
-            RunSpec(TestSource.FAST, ConnectionMode.MULTI),
-            RunSpec(TestSource.FAST, ConnectionMode.SINGLE),
-            RunSpec(TestSource.LIBRESPEED, ConnectionMode.MULTI),
-            RunSpec(TestSource.LIBRESPEED, ConnectionMode.SINGLE),
-            RunSpec(TestSource.MLAB, ConnectionMode.SINGLE),
-            RunSpec(TestSource.MLAB, ConnectionMode.MULTI),
-        )
+        val durationMs = 4_000L
+        val specs = buildList {
+            for (src in listOf(
+                TestSource.CLOUDFLARE,
+                TestSource.OOKLA,
+                TestSource.FAST,
+                TestSource.LIBRESPEED,
+                TestSource.MLAB,
+            )) {
+                repeat(5) { add(RunSpec(src, ConnectionMode.MULTI)) }
+                repeat(5) { add(RunSpec(src, ConnectionMode.SINGLE)) }
+            }
+        }
 
         val jsonArr = JSONArray()
         val csv = StringBuilder("Timestamp,Date,Source,Mode,Server,ISP,Download_Mbps,Upload_Mbps,Ping_ms,Jitter_ms,Down_Loaded_Ping_ms,Up_Loaded_Ping_ms,Bufferbloat_Grade,Down_Streams,Up_Streams,Status\n")
@@ -40,7 +40,7 @@ class LiveBenchmarkRunnerTest {
         for ((idx, spec) in specs.withIndex()) {
             val now = System.currentTimeMillis()
             val single = spec.mode == ConnectionMode.SINGLE
-            println("=== [${idx + 1}/10] ${spec.source.title} (${spec.mode.name}) ===")
+            println("=== [${idx + 1}/${specs.size}] ${spec.source.title} (${spec.mode.name}) ===")
             val obj = JSONObject()
                 .put("index", idx + 1)
                 .put("timestamp", now)
@@ -51,7 +51,7 @@ class LiveBenchmarkRunnerTest {
 
             try {
                 val prepared = Sources.prepare(spec.source, null, engine)
-                val ping = engine.measurePing(prepared.endpoints, count = 8) { _, _ -> }
+                val ping = engine.measurePing(prepared.endpoints, count = 6) { _, _ -> }
                 val down = engine.measureDownload(prepared.endpoints, durationMs, singleConnection = single) { _, _ -> }
                 val up = engine.measureUpload(prepared.endpoints, durationMs, singleConnection = single) { _, _ -> }
                 val grade = calculateBufferbloatGrade(ping.pingMs, down.loadedPingMs, up.loadedPingMs)
@@ -69,7 +69,7 @@ class LiveBenchmarkRunnerTest {
                     .put("downStreams", down.streams)
                     .put("upStreams", up.streams)
 
-                println("OK: down=${String.format(Locale.US, "%.2f", down.mbps)} Mbps, up=${String.format(Locale.US, "%.2f", up.mbps)} Mbps, ping=${String.format(Locale.US, "%.1f", ping.pingMs)} ms, grade=$grade, streams=${down.streams}/${up.streams}, server=${prepared.info.serverLabel}")
+                println("OK [${idx + 1}/50]: ${spec.source.title} (${spec.mode.name}) down=${String.format(Locale.US, "%.2f", down.mbps)} up=${String.format(Locale.US, "%.2f", up.mbps)} ping=${String.format(Locale.US, "%.1f", ping.pingMs)} grade=$grade")
 
                 csv.append(now).append(",")
                     .append("\"").append(df.format(Date(now))).append("\",")
@@ -88,7 +88,7 @@ class LiveBenchmarkRunnerTest {
                     .append(up.streams).append(",")
                     .append("\"OK\"\n")
             } catch (e: Exception) {
-                println("ERROR in ${spec.source.title} (${spec.mode.name}): ${e.javaClass.simpleName}: ${e.message}")
+                println("ERROR [${idx + 1}/50] in ${spec.source.title} (${spec.mode.name}): ${e.javaClass.simpleName}: ${e.message}")
                 obj.put("status", "ERROR")
                     .put("error", "${e.javaClass.simpleName}: ${e.message}")
             }
@@ -98,6 +98,6 @@ class LiveBenchmarkRunnerTest {
         val outDir = File("../docs/benchmarks").apply { mkdirs() }
         File(outDir, "latest.json").writeText(jsonArr.toString(2))
         File(outDir, "latest.csv").writeText(csv.toString())
-        println("Saved benchmarks to ${outDir.absolutePath}")
+        println("Saved 50 benchmarks to ${outDir.absolutePath}")
     }
 }

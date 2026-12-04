@@ -44,22 +44,17 @@ It measures ping, jitter, download, upload and **bufferbloat / loaded latency** 
 
 The TV, desktop and CLI builds are still at v1.5.2; Multi/Single connection mode, Ookla Speedtest CSV import (including Android Share Sheet), automatic update popups, RDP/network tools, and cloud sync are in the Android app (v1.11.0).
 
-## Live Engine Benchmarks (v1.11.0 · Multi vs Single)
+## Live Engine Benchmarks (v1.11.0 · 50 Tests · 10 per Service)
 
-Verified across all 5 test providers using `SpeedTestEngine` ([view interactive report](https://dor2500.github.io/pulse-speed/benchmarks/) · [`latest.csv`](docs/benchmarks/latest.csv)):
+Verified across all 5 test providers (5 Multi + 5 Single per service = 50 runs) using `SpeedTestEngine` ([view interactive 50-run report](https://dor2500.github.io/pulse-speed/benchmarks/) · [`latest.csv`](docs/benchmarks/latest.csv)):
 
-| # | Service | Mode | Streams | Download | Upload | Ping | Bufferbloat | Server |
-|---:|:---|:---|:---:|---:|---:|---:|:---:|:---|
-| 1 | Cloudflare | MULTI | 6↓ / 4↑ | 549.00 Mbps | 88.44 Mbps | 116.1 ms | A+ | Frankfurt (FRA) |
-| 2 | Cloudflare | SINGLE | 1↓ / 1↑ | 175.22 Mbps | 89.26 Mbps | 110.0 ms | A+ | Frankfurt (FRA) |
-| 3 | Ookla | MULTI | 6↓ / 4↑ | 778.75 Mbps | 52.17 Mbps | 12.4 ms | C | Bezeq International, Petah Tikva |
-| 4 | Ookla | SINGLE | 1↓ / 1↑ | 780.82 Mbps | 96.23 Mbps | 8.4 ms | A | KamaTera, Inc., Petah Tikva |
-| 5 | FAST | MULTI | 5↓ / 4↑ | 666.55 Mbps | 98.36 Mbps | 8.0 ms | A+ | Netflix · Petah-Tikwa, IL |
-| 6 | FAST | SINGLE | 1↓ / 1↑ | 493.48 Mbps | 97.08 Mbps | 7.8 ms | A+ | Netflix · Petah-Tikwa, IL |
-| 7 | LibreSpeed | MULTI | 6↓ / 4↑ | 560.38 Mbps | 84.65 Mbps | 61.4 ms | A+ | Frankfurt, Germany |
-| 8 | LibreSpeed | SINGLE | 1↓ / 1↑ | 170.90 Mbps | 72.82 Mbps | 61.3 ms | B | Frankfurt, Germany |
-| 9 | M-Lab | SINGLE | 1↓ / 1↑ | 798.44 Mbps | 97.20 Mbps | 11.1 ms | A | Tel Aviv, IL |
-| 10 | M-Lab | MULTI | 1↓ / 1↑ | 824.59 Mbps | 94.59 Mbps | 12.1 ms | A | Tel Aviv, IL |
+| Service | Tests | Multi Avg Down | Single Avg Down | Avg Upload | Avg Ping |
+|:---|---:|---:|---:|---:|---:|
+| **Cloudflare** | 10 | 527.9 Mbps | 216.2 Mbps | 87.4 Mbps | 119.0 ms |
+| **Ookla** | 10 | 917.2 Mbps | 811.0 Mbps | 98.8 Mbps | 8.8 ms |
+| **FAST** | 10 | 508.8 Mbps | 260.2 Mbps | 99.0 Mbps | 8.7 ms |
+| **LibreSpeed** | 10 | 550.4 Mbps | 134.0 Mbps | 78.5 Mbps | 54.3 ms |
+| **M-Lab** | 10 | 853.2 Mbps | 838.0 Mbps | 98.7 Mbps | 12.4 ms |
 
 <div dir="rtl">
 
