@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse — Live Multi/Single Speed Test Benchmarks</title>
+<style>
+  :root {
+    --bg: #0e1514;
+    --card: #16201f;
+    --card-alt: #1c2827;
+    --border: rgba(255,255,255,0.08);
+    --text: #eef3f2;
+    --muted: #9eb0ad;
+    --primary: #4fd8d4;
+    --tertiary: #a5c8ff;
+    --good: #66bb6a;
+    --warn: #ffa726;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 18px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    align-items: center; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 1.75rem; color: var(--primary); }
+  .sub { color: var(--muted); margin-top: 4px; font-size: 0.95rem; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 15px; border-radius: 999px;
+    background: var(--card-alt); color: var(--text);
+    text-decoration: none; font-size: 0.88rem; font-weight: 500;
+    border: 1px solid var(--border);
+  }
+  .btn.primary { background: var(--primary); color: #05201f; border-color: transparent; font-weight: 600; }
+  .summary {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-value { font-size: 1.55rem; font-weight: 700; margin-top: 4px; color: var(--primary); }
+  .stat-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .table-wrap {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600;
+  }
+  .pill.multi { background: rgba(79,216,212,0.16); color: var(--primary); }
+  .pill.single { background: rgba(165,200,255,0.16); color: var(--tertiary); }
+  .grade { font-weight: 700; color: var(--good); }
+  .grade.c { color: var(--warn); }
+  .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .down { color: var(--primary); }
+  .up { color: var(--tertiary); }
+  footer { margin-top: 20px; color: var(--muted); font-size: 0.84rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Pulse Speed — Live Engine Benchmarks</h1>
+      <div class="sub">10 real speed tests run with Pulse's Kotlin engine (v1.11.0) across all 5 sources in Multi &amp; Single modes.</div>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="../app/">Open Pulse Web</a>
+      <a class="btn" href="latest.csv" download>Download CSV</a>
+      <a class="btn" href="latest.json">Raw JSON</a>
+      <a class="btn" href="https://github.com/dor2500/pulse-speed/releases/latest">GitHub Releases</a>
+    </div>
+  </header>
+
+  <section class="summary" id="summary"></section>
+
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Service</th>
+          <th>Mode</th>
+          <th>Streams</th>
+          <th>Download</th>
+          <th>Upload</th>
+          <th>Ping / Jitter</th>
+          <th>Bufferbloat</th>
+          <th>Server</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <footer id="footer">Loading benchmark data…</footer>
+</div>
+
+<script>
+fetch("latest.json")
+  .then(r => r.json())
+  .then(items => {
+    const ok = items.filter(x => x.status === "OK");
+    const peakDown = ok.reduce((a, b) => b.downloadMbps > a.downloadMbps ? b : a, ok[0]);
+    const peakUp = ok.reduce((a, b) => b.uploadMbps > a.uploadMbps ? b : a, ok[0]);
+    const bestPing = ok.reduce((a, b) => b.pingMs < a.pingMs ? b : a, ok[0]);
+
+    document.getElementById("summary").innerHTML = `
+      <div class="stat">
+        <div class="stat-label">Tests Passed</div>
+        <div class="stat-value">${ok.length} / ${items.length}</div>
+        <div class="stat-sub">5 providers · Multi &amp; Single</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Peak Download</div>
+        <div class="stat-value">${peakDown.downloadMbps.toFixed(1)} Mbps</div>
+        <div class="stat-sub">${peakDown.source} (${peakDown.mode})</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Peak Upload</div>
+        <div class="stat-value">${peakUp.uploadMbps.toFixed(1)} Mbps</div>
+        <div class="stat-sub">${peakUp.source} (${peakUp.mode})</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Lowest Ping</div>
+        <div class="stat-value">${bestPing.pingMs.toFixed(1)} ms</div>
+        <div class="stat-sub">${bestPing.source}</div>
+      </div>
+    `;
+
+    document.getElementById("rows").innerHTML = items.map(r => {
+      const modeClass = r.mode === "MULTI" ? "multi" : "single";
+      const gradeClass = (r.bufferbloatGrade || "").startsWith("C") ? "c" : "";
+      return `
+        <tr>
+          <td>${r.index}</td>
+          <td><strong>${r.source}</strong></td>
+          <td><span class="pill ${modeClass}">${r.mode}</span></td>
+          <td class="num">${r.downStreams ?? 1}↓ / ${r.upStreams ?? 1}↑</td>
+          <td class="num down">${r.downloadMbps.toFixed(2)} Mbps</td>
+          <td class="num up">${r.uploadMbps.toFixed(2)} Mbps</td>
+          <td class="num">${r.pingMs.toFixed(1)} ms <span style="color:var(--muted);font-weight:400">(±${r.jitterMs.toFixed(1)})</span></td>
+          <td><span class="grade ${gradeClass}">${r.bufferbloatGrade || "—"}</span></td>
+          <td>${r.server || "—"}</td>
+        </tr>
+      `;
+    }).join("");
+
+    if (ok.length) {
+      document.getElementById("footer").textContent = "Measured on " + ok[0].date + " using Pulse SpeedTestEngine";
+    }
+  });
+</script>
+</body>
+</html>

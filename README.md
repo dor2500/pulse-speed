@@ -29,7 +29,7 @@ It measures ping, jitter, download, upload and **bufferbloat / loaded latency** 
 
 | Platform | Package | Description |
 |:---|:---|:---|
-| **Android / Android TV / Fire TV** | [`Pulse-v1.7.0.apk`](https://github.com/dor2500/pulse-speed/releases/latest) | Android 8.0+ APK with Leanback TV launcher banner & Material You |
+| **Android / Android TV / Fire TV** | [`Pulse-v1.11.0.apk`](https://github.com/dor2500/pulse-speed/releases/latest) | Android 8.0+ APK with Multi/Single mode, Ookla CSV import, auto-update popup & Google cloud sync |
 | **Web (no install)** | [Open Pulse in your browser](https://dor2500.github.io/pulse-speed/app/) | Same design as the app; Cloudflare speed test, HTTPS ping, history, share links |
 | **Web (self-hosted)** | [`Pulse-v1.7.0-web.zip`](https://github.com/dor2500/pulse-speed/releases/latest) | The web app as static files, for any web server |
 | **Stremio Addon** | [`Pulse-v1.5.2-stremio-addon.zip`](https://github.com/dor2500/pulse-speed/releases/tag/v1.5.2) | Stremio Community Addon with `stremio://` protocol support |
@@ -42,7 +42,24 @@ It measures ping, jitter, download, upload and **bufferbloat / loaded latency** 
 | **macOS Desktop** | [`Pulse-v1.5.2-mac.zip`](https://github.com/dor2500/pulse-speed/releases/tag/v1.5.2) | Standalone `Pulse.app` bundle for Mac |
 | **Universal CLI** | [`pulse-cli.py`](https://github.com/dor2500/pulse-speed/releases/tag/v1.5.2) | Zero-dependency command-line speed tester |
 
-The TV, desktop and CLI builds are still at v1.5.2; Ping, network scan, share links and cloud sync are new in the Android app (v1.7.0).
+The TV, desktop and CLI builds are still at v1.5.2; Multi/Single connection mode, Ookla Speedtest CSV import (including Android Share Sheet), automatic update popups, RDP/network tools, and cloud sync are in the Android app (v1.11.0).
+
+## Live Engine Benchmarks (v1.11.0 · Multi vs Single)
+
+Verified across all 5 test providers using `SpeedTestEngine` ([view interactive report](https://dor2500.github.io/pulse-speed/benchmarks/) · [`latest.csv`](docs/benchmarks/latest.csv)):
+
+| # | Service | Mode | Streams | Download | Upload | Ping | Bufferbloat | Server |
+|---:|:---|:---|:---:|---:|---:|---:|:---:|:---|
+| 1 | Cloudflare | MULTI | 6↓ / 4↑ | 549.00 Mbps | 88.44 Mbps | 116.1 ms | A+ | Frankfurt (FRA) |
+| 2 | Cloudflare | SINGLE | 1↓ / 1↑ | 175.22 Mbps | 89.26 Mbps | 110.0 ms | A+ | Frankfurt (FRA) |
+| 3 | Ookla | MULTI | 6↓ / 4↑ | 778.75 Mbps | 52.17 Mbps | 12.4 ms | C | Bezeq International, Petah Tikva |
+| 4 | Ookla | SINGLE | 1↓ / 1↑ | 780.82 Mbps | 96.23 Mbps | 8.4 ms | A | KamaTera, Inc., Petah Tikva |
+| 5 | FAST | MULTI | 5↓ / 4↑ | 666.55 Mbps | 98.36 Mbps | 8.0 ms | A+ | Netflix · Petah-Tikwa, IL |
+| 6 | FAST | SINGLE | 1↓ / 1↑ | 493.48 Mbps | 97.08 Mbps | 7.8 ms | A+ | Netflix · Petah-Tikwa, IL |
+| 7 | LibreSpeed | MULTI | 6↓ / 4↑ | 560.38 Mbps | 84.65 Mbps | 61.4 ms | A+ | Frankfurt, Germany |
+| 8 | LibreSpeed | SINGLE | 1↓ / 1↑ | 170.90 Mbps | 72.82 Mbps | 61.3 ms | B | Frankfurt, Germany |
+| 9 | M-Lab | SINGLE | 1↓ / 1↑ | 798.44 Mbps | 97.20 Mbps | 11.1 ms | A | Tel Aviv, IL |
+| 10 | M-Lab | MULTI | 1↓ / 1↑ | 824.59 Mbps | 94.59 Mbps | 12.1 ms | A | Tel Aviv, IL |
 
 <div dir="rtl">
 
