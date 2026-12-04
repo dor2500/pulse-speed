@@ -290,7 +290,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(pingMs = ping.pingMs, jitterMs = ping.jitterMs, phase = Phase.DOWNLOAD, progress = 0f)
                 }
 
-                val down = engine.measureDownload(ep, durationMs) { mbps, p ->
+                val single = settingsStore.settings.value.connectionMode == com.dorp.pulse.data.ConnectionMode.SINGLE
+                val down = engine.measureDownload(ep, durationMs, singleConnection = single) { mbps, p ->
                     updateRun(id) { it.copy(liveMbps = mbps, progress = p, downSamples = it.downSamples + mbps.toFloat()) }
                 }
                 updateRun(id) {
@@ -303,7 +304,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
 
-                val up = engine.measureUpload(ep, durationMs) { mbps, p ->
+                val up = engine.measureUpload(ep, durationMs, singleConnection = single) { mbps, p ->
                     updateRun(id) { it.copy(liveMbps = mbps, progress = p, upSamples = it.upSamples + mbps.toFloat()) }
                 }
                 if (id != runId) return@launch

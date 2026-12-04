@@ -380,4 +380,9 @@
     <string name="import_file_error">Could not read the selected file</string>
     <string name="import_guide_title">How to export from Speedtest (Ookla)</string>
     <string name="import_guide_body">1. In the Speedtest app: open Results → Export/Share as CSV, OR sign in at speedtest.net/results and click "Export Results".\n2. Also supports Ookla Speedtest CLI (CSV/JSON), speedtest-cli, Pulse CSV/JSON, and Excel/Sheets tables.</string>
+    <string name="conn_mode_title">Connections</string>
+    <string name="conn_mode_multi">Multi</string>
+    <string name="conn_mode_single">Single</string>
+    <string name="conn_mode_desc">Multi measures peak line capacity; Single tests real-world speed over one stream</string>
+    <string name="update_later">Later</string>
 </resources>

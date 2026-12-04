@@ -71,6 +71,7 @@ import com.dorp.pulse.data.AccountError
 import com.dorp.pulse.data.AccountState
 import com.dorp.pulse.data.AppLanguage
 import com.dorp.pulse.data.AppSettings
+import com.dorp.pulse.data.ConnectionMode
 import com.dorp.pulse.update.Updater
 import com.dorp.pulse.data.SpeedUnit
 import com.dorp.pulse.data.TestLength
@@ -166,6 +167,21 @@ fun SettingsScreen(
                 ),
                 selected = settings.length,
                 onSelect = { v -> onChange { it.copy(length = v) } },
+            )
+            Label(stringResource(R.string.conn_mode_title))
+            Segmented(
+                options = listOf(
+                    ConnectionMode.MULTI to stringResource(R.string.conn_mode_multi),
+                    ConnectionMode.SINGLE to stringResource(R.string.conn_mode_single),
+                ),
+                selected = settings.connectionMode,
+                onSelect = { v -> onChange { it.copy(connectionMode = v) } },
+            )
+            Text(
+                stringResource(R.string.conn_mode_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
             Spacer(Modifier.height(12.dp))
         }

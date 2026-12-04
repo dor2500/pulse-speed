@@ -176,9 +176,10 @@ class SpeedTestEngine {
     suspend fun measureDownload(
         ep: Endpoints,
         durationMs: Long,
+        singleConnection: Boolean = false,
         onSample: (mbps: Double, progress: Float) -> Unit,
     ): TransferResult = if (ep.ndt7 != null) withContext(Dispatchers.IO) { Ndt7.download(ep.ndt7, durationMs, onSample) }
-    else measureTransfer(durationMs, ep.downStreams, ep.ping, onSample) { stream, counter, deadline, conns ->
+    else measureTransfer(durationMs, if (singleConnection) 1 else ep.downStreams, ep.ping, onSample) { stream, counter, deadline, conns ->
         val c = open(ep.download(stream), tracker = conns)
         conns += c
         try {
@@ -204,9 +205,10 @@ class SpeedTestEngine {
     suspend fun measureUpload(
         ep: Endpoints,
         durationMs: Long,
+        singleConnection: Boolean = false,
         onSample: (mbps: Double, progress: Float) -> Unit,
     ): TransferResult = if (ep.ndt7 != null) withContext(Dispatchers.IO) { Ndt7.upload(ep.ndt7, durationMs, onSample) }
-    else measureTransfer(durationMs, ep.upStreams, ep.ping, onSample) { stream, counter, deadline, conns ->
+    else measureTransfer(durationMs, if (singleConnection) 1 else ep.upStreams, ep.ping, onSample) { stream, counter, deadline, conns ->
         val c = open(ep.upload(stream), "POST", conns)
         c.doOutput = true
         c.setFixedLengthStreamingMode(ep.uploadChunk)

@@ -20,6 +20,7 @@ data class ReleaseInfo(
     val apkUrl: String,
     val sizeBytes: Long,
     val pageUrl: String,
+    val notes: String = "",
 )
 
 /** Checks GitHub Releases for a newer signed APK, downloads it and hands it to the system installer. */
@@ -45,6 +46,7 @@ object Updater {
                 apkUrl = apk.getString("browser_download_url"),
                 sizeBytes = apk.optLong("size"),
                 pageUrl = json.optString("html_url"),
+                notes = json.optString("body").trim(),
             )
         } finally {
             c.disconnect()

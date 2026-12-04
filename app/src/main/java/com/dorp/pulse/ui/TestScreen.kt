@@ -107,6 +107,7 @@ import com.dorp.pulse.Phase
 import com.dorp.pulse.R
 import com.dorp.pulse.TestError
 import com.dorp.pulse.TestUiState
+import com.dorp.pulse.data.ConnectionMode
 import com.dorp.pulse.data.NetworkKind
 import com.dorp.pulse.data.ShareLink
 import com.dorp.pulse.data.TestResult
@@ -123,6 +124,8 @@ fun TestScreen(
     unit: SpeedUnit,
     source: TestSource,
     onSourceChange: (TestSource) -> Unit,
+    connectionMode: ConnectionMode,
+    onConnectionModeChange: (ConnectionMode) -> Unit,
     serverChoice: ServerOption?,
     onOpenServers: () -> Unit,
     onStart: () -> Unit,
@@ -147,7 +150,7 @@ fun TestScreen(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Header(state)
+        Header(state, connectionMode, enabled = !state.running, onConnectionModeChange)
         Spacer(Modifier.height(6.dp))
         SourcePicker(source, enabled = !state.running, onSourceChange)
         Spacer(Modifier.height(4.dp))
@@ -193,12 +196,18 @@ fun TestScreen(
 }
 
 @Composable
-private fun Header(state: TestUiState) {
+private fun Header(
+    state: TestUiState,
+    connectionMode: ConnectionMode,
+    enabled: Boolean,
+    onConnectionModeChange: (ConnectionMode) -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 4.dp, start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             stringResource(R.string.app_name),
@@ -206,12 +215,48 @@ private fun Header(state: TestUiState) {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
+        ConnectionModePill(connectionMode, enabled, onConnectionModeChange)
         AssistChip(
             onClick = {},
             shape = CircleShape,
             label = { Text(state.network.label()) },
             leadingIcon = { Icon(state.network.icon(), null, Modifier.size(AssistChipDefaults.IconSize)) },
         )
+    }
+}
+
+@Composable
+private fun ConnectionModePill(
+    mode: ConnectionMode,
+    enabled: Boolean,
+    onChange: (ConnectionMode) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = scheme.surfaceContainerHigh,
+    ) {
+        Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(
+                ConnectionMode.MULTI to R.string.conn_mode_multi,
+                ConnectionMode.SINGLE to R.string.conn_mode_single,
+            ).forEach { (m, labelRes) ->
+                val selected = mode == m
+                Surface(
+                    onClick = { if (enabled) onChange(m) },
+                    enabled = enabled,
+                    shape = CircleShape,
+                    color = if (selected) scheme.primaryContainer else Color.Transparent,
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

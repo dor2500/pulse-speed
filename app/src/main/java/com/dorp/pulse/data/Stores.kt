@@ -15,6 +15,7 @@ import org.json.JSONObject
 enum class ThemeMode { SYSTEM, LIGHT, DARK, OLED }
 enum class SpeedUnit { MBPS, MBYTES }
 enum class TestLength(val seconds: Int) { QUICK(6), STANDARD(10), LONG(15) }
+enum class ConnectionMode { MULTI, SINGLE }
 /** In-app language override. SYSTEM follows the phone (or Android 13+ per-app language). */
 enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("iw") }
 enum class NetworkKind { WIFI, CELLULAR, ETHERNET, VPN, OTHER, NONE }
@@ -32,6 +33,7 @@ data class AppSettings(
     val length: TestLength = TestLength.STANDARD,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val source: TestSource = TestSource.CLOUDFLARE,
+    val connectionMode: ConnectionMode = ConnectionMode.MULTI,
 )
 
 private fun storedLanguage(prefs: android.content.SharedPreferences): AppLanguage =
@@ -63,6 +65,7 @@ class SettingsStore(context: Context) {
             .putString("length", s.length.name)
             .putString("lang", s.language.name)
             .putString("source", s.source.name)
+            .putString("conn_mode", s.connectionMode.name)
             .commit() // committed synchronously: a language change recreates the activity right after
     }
 
@@ -73,6 +76,7 @@ class SettingsStore(context: Context) {
         length = enumOr(prefs.getString("length", null), TestLength.STANDARD),
         language = storedLanguage(prefs),
         source = enumOr(prefs.getString("source", null), TestSource.CLOUDFLARE).takeIf { it.offered } ?: TestSource.CLOUDFLARE,
+        connectionMode = enumOr(prefs.getString("conn_mode", null), ConnectionMode.MULTI),
     )
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T =

@@ -382,4 +382,9 @@
     <string name="import_file_error">לא ניתן לקרוא את הקובץ שנבחר</string>
     <string name="import_guide_title">איך לייצא מ-Speedtest הרשמית (Ookla)?</string>
     <string name="import_guide_body">1. באפליקציית Speedtest: היכנסו ללשונית התוצאות (Results) ← ייצוא/שיתוף כ-CSV, או היכנסו לאתר speedtest.net/results עם החשבון ולחצו על Export Results.\n2. תומך גם ב-Ookla Speedtest CLI (CSV/JSON), speedtest-cli, גיבוי CSV/JSON של Pulse וטבלאות מאקסל.</string>
+    <string name="conn_mode_title">סוג חיבור</string>
+    <string name="conn_mode_multi">מרובה (Multi)</string>
+    <string name="conn_mode_single">יחיד (Single)</string>
+    <string name="conn_mode_desc">מרובה מודד את מלוא קיבולת הקו; יחיד בודק מהירות מציאותית בחיבור בודד</string>
+    <string name="update_later">אחר כך</string>
 </resources>

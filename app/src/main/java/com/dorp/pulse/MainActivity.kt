@@ -83,6 +83,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.dorp.pulse.ui.ServerPickerSheet
 import com.dorp.pulse.ui.SettingsScreen
 import com.dorp.pulse.ui.TestScreen
@@ -200,6 +208,23 @@ private fun AppRoot(
     }
     val activity = LocalActivity.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var dismissedUpdateVersion by rememberSaveable { mutableStateOf<String?>(null) }
+
+    if (BuildConfig.SELF_UPDATE) {
+        val popupInfo = when (val u = update) {
+            is UpdateState.Available -> u.info
+            is UpdateState.Downloading -> u.info
+            is UpdateState.Ready -> u.info
+            else -> null
+        }
+        if (popupInfo != null && popupInfo.version != dismissedUpdateVersion) {
+            UpdatePopupDialog(
+                update = update,
+                onDownload = vm::downloadUpdate,
+                onDismiss = { dismissedUpdateVersion = popupInfo.version },
+            )
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(pendingImportText) {
         if (!pendingImportText.isNullOrBlank()) {
             openResult = null
@@ -236,6 +261,8 @@ private fun AppRoot(
                     unit = settings.unit,
                     source = settings.source,
                     onSourceChange = { s -> vm.settingsStore.update { it.copy(source = s) } },
+                    connectionMode = settings.connectionMode,
+                    onConnectionModeChange = { m -> vm.settingsStore.update { it.copy(connectionMode = m) } },
                     serverChoice = choices[settings.source],
                     onOpenServers = { vm.openServerPicker(settings.source) },
                     onStart = vm::start,
@@ -399,4 +426,86 @@ private fun NavPill(item: NavSpec, selected: Boolean, onClick: () -> Unit) {
             Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = content)
         }
     }
+}
+
+@Composable
+private fun UpdatePopupDialog(
+    update: UpdateState,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val info = when (update) {
+        is UpdateState.Available -> update.info
+        is UpdateState.Downloading -> update.info
+        is UpdateState.Ready -> update.info
+        else -> return
+    }
+    AlertDialog(
+        onDismissRequest = { if (update !is UpdateState.Downloading) onDismiss() },
+        icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null) },
+        title = { Text(stringResource(R.string.update_available, info.version)) },
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val mb = String.format(java.util.Locale.US, "%.1f", info.sizeBytes / (1024.0 * 1024.0))
+                Text(
+                    stringResource(R.string.update_available_desc, mb, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (update is UpdateState.Downloading) {
+                    LinearProgressIndicator(
+                        progress = { update.progress },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        stringResource(R.string.update_downloading, (update.progress * 100).toInt()),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                } else if (update is UpdateState.Ready) {
+                    Text(
+                        stringResource(
+                            if (com.dorp.pulse.update.Updater.canInstall(context)) R.string.update_ready
+                            else R.string.update_permission
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (info.notes.isNotBlank()) {
+                    Text(
+                        info.notes.replace(Regex("<[^>]+>"), "").trim().take(600),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            when (update) {
+                is UpdateState.Available -> Button(onClick = onDownload) {
+                    Text(stringResource(R.string.update_btn_install))
+                }
+                is UpdateState.Downloading -> Button(onClick = {}, enabled = false) {
+                    Text(stringResource(R.string.update_downloading, (update.progress * 100).toInt()))
+                }
+                is UpdateState.Ready -> Button(onClick = { com.dorp.pulse.update.Updater.install(context, update.apk) }) {
+                    Text(stringResource(R.string.update_btn_open_installer))
+                }
+                else -> {}
+            }
+        },
+        dismissButton = {
+            if (update !is UpdateState.Downloading) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.update_later))
+                }
+            }
+        },
+    )
 }
