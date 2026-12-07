@@ -504,3 +504,174 @@ class RdpController(app: Application, scope: CoroutineScope) : ToolController<Rd
         }
     }.getOrDefault(emptyList())
 }
+
+// ---------------------------------------------------------------- Subnet / CIDR
+
+data class SubnetInfo(
+    val network: String,
+    val broadcast: String,
+    val mask: String,
+    val wildcard: String,
+    val firstHost: String,
+    val lastHost: String,
+    val usableHosts: Long,
+    val cidr: Int,
+    val type: String,
+)
+
+data class SubnetState(
+    val input: String = "192.168.1.0/24",
+    val info: SubnetInfo? = SubnetCalculator.calculate("192.168.1.0/24"),
+    val invalid: Boolean = false,
+)
+
+object SubnetCalculator {
+    fun calculate(raw: String): SubnetInfo? {
+        val cleaned = raw.trim()
+        val parts = cleaned.split("/")
+        val ipStr = parts.getOrNull(0)?.trim() ?: return null
+        val cidr = if (parts.size == 2) parts[1].trim().toIntOrNull() ?: return null else 24
+        if (cidr !in 0..32) return null
+
+        val octets = ipStr.split(".")
+        if (octets.size != 4) return null
+        var ip = 0L
+        for (o in octets) {
+            val v = o.toIntOrNull() ?: return null
+            if (v !in 0..255) return null
+            ip = (ip shl 8) or v.toLong()
+        }
+
+        val mask = if (cidr == 0) 0L else (0xFFFFFFFFL shl (32 - cidr)) and 0xFFFFFFFFL
+        val wildcard = mask xor 0xFFFFFFFFL
+        val network = ip and mask
+        val broadcast = network or wildcard
+        val total = 1L shl (32 - cidr)
+        val usable = when {
+            cidr >= 31 -> total
+            else -> (total - 2L).coerceAtLeast(0L)
+        }
+        val first = if (cidr >= 31) network else network + 1L
+        val last = if (cidr >= 31) broadcast else broadcast - 1L
+
+        val firstOctet = ((ip shr 24) and 0xFF).toInt()
+        val secondOctet = ((ip shr 16) and 0xFF).toInt()
+        val type = when {
+            firstOctet == 10 || (firstOctet == 172 && secondOctet in 16..31) || (firstOctet == 192 && secondOctet == 168) -> "Private (RFC 1918)"
+            firstOctet == 127 -> "Loopback"
+            firstOctet == 169 && secondOctet == 254 -> "Link-Local (APIPA)"
+            firstOctet in 224..239 -> "Multicast"
+            else -> "Public IPv4"
+        }
+
+        return SubnetInfo(
+            network = fmt(network),
+            broadcast = fmt(broadcast),
+            mask = fmt(mask),
+            wildcard = fmt(wildcard),
+            firstHost = fmt(first),
+            lastHost = fmt(last),
+            usableHosts = usable,
+            cidr = cidr,
+            type = type,
+        )
+    }
+
+    private fun fmt(ip: Long): String =
+        "${(ip shr 24) and 0xFF}.${(ip shr 16) and 0xFF}.${(ip shr 8) and 0xFF}.${ip and 0xFF}"
+}
+
+class SubnetController(private val app: Application, scope: CoroutineScope) : ToolController<SubnetState>(SubnetState(), scope) {
+    fun setInput(v: String) {
+        val calc = SubnetCalculator.calculate(v)
+        _state.update { it.copy(input = v, info = calc, invalid = v.isNotBlank() && calc == null) }
+    }
+
+    fun useMyIp() {
+        val sub = currentSubnet(app)
+        if (sub != null) {
+            setInput("${sub.self}/${sub.prefix}")
+        }
+    }
+}
+
+// ---------------------------------------------------------------- SSL & HTTP Inspector
+
+data class SslCheckResult(
+    val host: String,
+    val statusCode: Int,
+    val ttfbMs: Long,
+    val tlsProtocol: String,
+    val issuer: String,
+    val subject: String,
+    val expiresAt: Long,
+    val daysRemaining: Long,
+)
+
+data class SslCheckState(
+    val host: String = "google.com",
+    val loading: Boolean = false,
+    val result: SslCheckResult? = null,
+    val error: Boolean = false,
+)
+
+class SslCheckController(scope: CoroutineScope) : ToolController<SslCheckState>(SslCheckState(), scope) {
+    fun setHost(v: String) = _state.update { it.copy(host = v) }
+
+    fun check(target: String? = null) {
+        val raw = (target ?: _state.value.host).trim()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .substringBefore("/")
+            .ifEmpty { return }
+        _state.update { it.copy(host = raw, loading = true, error = false, result = null) }
+        launchJob { id ->
+            val t0 = System.currentTimeMillis()
+            val url = java.net.URL("https://$raw")
+            val conn = (url.openConnection() as javax.net.ssl.HttpsURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 8000
+                instanceFollowRedirects = false
+                requestMethod = "HEAD"
+            }
+            try {
+                conn.connect()
+                val status = conn.responseCode
+                val ttfb = System.currentTimeMillis() - t0
+                val certs = conn.serverCertificates
+                val x509 = certs.firstOrNull() as? java.security.cert.X509Certificate
+                val tls = runCatching {
+                    val f = conn.javaClass.getDeclaredField("delegate")
+                    f.isAccessible = true
+                    val delegate = f.get(conn)
+                    val sMethod = delegate?.javaClass?.methods?.firstOrNull { it.name == "getSSLSession" }
+                    (sMethod?.invoke(delegate) as? javax.net.ssl.SSLSession)?.protocol
+                }.getOrNull() ?: "TLS"
+                val expiry = x509?.notAfter?.time ?: 0L
+                val days = if (expiry > 0L) (expiry - System.currentTimeMillis()) / 86_400_000L else 0L
+                val issuer = x509?.issuerX500Principal?.name
+                    ?.split(",")?.firstOrNull { it.trim().startsWith("O=") || it.trim().startsWith("CN=") }
+                    ?.substringAfter("=")?.trim() ?: x509?.issuerX500Principal?.name.orEmpty()
+                val subject = x509?.subjectX500Principal?.name
+                    ?.split(",")?.firstOrNull { it.trim().startsWith("CN=") }
+                    ?.substringAfter("=")?.trim() ?: raw
+                val res = SslCheckResult(
+                    host = raw,
+                    statusCode = status,
+                    ttfbMs = ttfb,
+                    tlsProtocol = tls,
+                    issuer = issuer,
+                    subject = subject,
+                    expiresAt = expiry,
+                    daysRemaining = days,
+                )
+                if (id == runId) _state.update { it.copy(result = res) }
+            } finally {
+                conn.disconnect()
+            }
+        }
+    }
+
+    override fun onError(id: Int, e: Exception) { if (id == runId) _state.update { it.copy(error = true) } }
+    override fun onFinished(id: Int) { if (id == runId) _state.update { it.copy(loading = false) } }
+}

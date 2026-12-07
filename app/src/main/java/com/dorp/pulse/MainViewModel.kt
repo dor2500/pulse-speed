@@ -95,6 +95,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val wifi = WifiController(app, viewModelScope)
     val wol = WolController(app, viewModelScope)
     val rdp = RdpController(app, viewModelScope)
+    val subnet = SubnetController(app, viewModelScope)
+    val ssl = SslCheckController(viewModelScope)
     val whois = WhoisController(viewModelScope)
     val cloud = CloudSync(app, historyStore, viewModelScope)
     val status = StatusController(cloud, viewModelScope)

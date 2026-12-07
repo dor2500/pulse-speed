@@ -172,6 +172,8 @@ fun HistoryScreen(
                     stringResource(R.string.tab_history),
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { showImport = true }) {

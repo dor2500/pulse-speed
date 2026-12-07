@@ -27,9 +27,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Https
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Leaderboard
@@ -103,6 +105,8 @@ enum class ToolId(val icon: ImageVector, val title: Int, val desc: Int) {
     WIFI(Icons.Rounded.WifiFind, R.string.t_wifi, R.string.td_wifi),
     WOL(Icons.Rounded.PowerSettingsNew, R.string.t_wol, R.string.td_wol),
     RDP(Icons.Rounded.DesktopWindows, R.string.t_rdp, R.string.td_rdp),
+    SUBNET(Icons.Rounded.Calculate, R.string.t_subnet, R.string.td_subnet),
+    SSL(Icons.Rounded.Https, R.string.t_ssl, R.string.td_ssl),
     WHOIS(Icons.Rounded.PersonSearch, R.string.t_whois, R.string.td_whois),
 }
 
@@ -165,6 +169,8 @@ fun ToolDetail(tool: ToolId, vm: MainViewModel, onBack: () -> Unit, onPing: (Str
         ToolId.WIFI -> { val s by vm.wifi.state.collectAsStateWithLifecycle(); WifiScreen(s, vm, onBack, contentPadding) }
         ToolId.WOL -> { val s by vm.wol.state.collectAsStateWithLifecycle(); WolScreen(s, vm, onBack, contentPadding) }
         ToolId.RDP -> { val s by vm.rdp.state.collectAsStateWithLifecycle(); RdpScreen(s, vm, onBack, contentPadding) }
+        ToolId.SUBNET -> { val s by vm.subnet.state.collectAsStateWithLifecycle(); SubnetScreen(s, vm, onBack, contentPadding) }
+        ToolId.SSL -> { val s by vm.ssl.state.collectAsStateWithLifecycle(); SslScreen(s, vm, onBack, contentPadding) }
         ToolId.WHOIS -> { val s by vm.whois.state.collectAsStateWithLifecycle(); WhoisScreen(s, vm, onBack, contentPadding) }
         ToolId.STATUS -> { val s by vm.status.state.collectAsStateWithLifecycle(); StatusScreen(s, vm, onBack, contentPadding) }
         ToolId.PING -> Unit
@@ -588,6 +594,55 @@ private fun RdpScreen(s: RdpState, vm: MainViewModel, onBack: () -> Unit, pad: P
         ToolNote(stringResource(R.string.t_rdp_note))
     }
 }
+
+// ---------------------------------------------------------------- Subnet & SSL
+
+@Composable
+private fun SubnetScreen(s: com.dorp.pulse.SubnetState, vm: MainViewModel, onBack: () -> Unit, pad: PaddingValues) =
+    ToolScreen(stringResource(R.string.t_subnet), onBack, pad) {
+        ToolField(s.input, vm.subnet::setInput, stringResource(R.string.t_subnet_hint), onGo = {})
+        androidx.compose.material3.OutlinedButton(
+            onClick = vm.subnet::useMyIp,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        ) {
+            Text(stringResource(R.string.t_subnet_my_ip))
+        }
+        if (s.invalid) ToolError(stringResource(R.string.t_subnet_invalid))
+        s.info?.let { info ->
+            ToolCard {
+                InfoRow(stringResource(R.string.t_subnet_network), "${info.network}/${info.cidr}", mono = true)
+                InfoRow(stringResource(R.string.t_subnet_mask), info.mask, mono = true)
+                InfoRow(stringResource(R.string.t_subnet_wildcard), info.wildcard, mono = true)
+                InfoRow(stringResource(R.string.t_subnet_broadcast), info.broadcast, mono = true)
+                InfoRow(stringResource(R.string.t_subnet_range), "${info.firstHost} – ${info.lastHost}", mono = true)
+                InfoRow(stringResource(R.string.t_subnet_hosts), info.usableHosts.toString(), mono = true)
+                InfoRow(stringResource(R.string.t_subnet_type), info.type)
+            }
+        }
+    }
+
+@Composable
+private fun SslScreen(s: com.dorp.pulse.SslCheckState, vm: MainViewModel, onBack: () -> Unit, pad: PaddingValues) =
+    ToolScreen(stringResource(R.string.t_ssl), onBack, pad) {
+        ToolField(s.host, vm.ssl::setHost, stringResource(R.string.t_ssl_hint), onGo = { vm.ssl.check() })
+        RunButton(s.loading, stringResource(R.string.t_ssl_check), { vm.ssl.check() }, vm.ssl::stop, enabled = s.host.isNotBlank(), icon = Icons.Rounded.Https)
+        if (s.error) ToolError(stringResource(R.string.t_ssl_error))
+        s.result?.let { r ->
+            val df = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            ToolCard {
+                InfoRow(stringResource(R.string.t_ssl_status), r.statusCode.toString(), mono = true)
+                InfoRow(stringResource(R.string.t_ssl_ttfb), "${r.ttfbMs} ms", mono = true)
+                InfoRow(stringResource(R.string.t_ssl_tls), r.tlsProtocol, mono = true)
+                InfoRow(stringResource(R.string.t_ssl_subject), r.subject, mono = true)
+                InfoRow(stringResource(R.string.t_ssl_issuer), r.issuer)
+                if (r.expiresAt > 0L) {
+                    val expText = if (r.daysRemaining < 0) "${df.format(java.util.Date(r.expiresAt))} (${stringResource(R.string.t_ssl_expired)})"
+                    else "${df.format(java.util.Date(r.expiresAt))} (${stringResource(R.string.t_ssl_days_left, r.daysRemaining)})"
+                    InfoRow(stringResource(R.string.t_ssl_expires), expText)
+                }
+            }
+        }
+    }
 
 // ---------------------------------------------------------------- Whois
 

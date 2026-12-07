@@ -67,6 +67,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.dorp.pulse.engine.ServerOption
 import com.dorp.pulse.engine.TestSource
 import androidx.compose.material3.HorizontalDivider
@@ -138,7 +141,7 @@ fun TestScreen(
         if (state.phase == Phase.DONE) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     val stageHeight by animateDpAsState(
-        if (state.phase == Phase.DONE) 160.dp else 264.dp,
+        if (state.phase == Phase.DONE) 152.dp else 232.dp,
         spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
         label = "stageHeight",
     )
@@ -191,7 +194,7 @@ fun TestScreen(
             BufferbloatCard(state)
         }
         ConnectionCard(state)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -211,15 +214,24 @@ private fun Header(
     ) {
         Text(
             stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         ConnectionModePill(connectionMode, enabled, onConnectionModeChange)
         AssistChip(
             onClick = {},
             shape = CircleShape,
-            label = { Text(state.network.label()) },
+            label = {
+                Text(
+                    state.network.label(),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            },
             leadingIcon = { Icon(state.network.icon(), null, Modifier.size(AssistChipDefaults.IconSize)) },
         )
     }
@@ -252,7 +264,9 @@ private fun ConnectionModePill(
                         text = stringResource(labelRes),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                     )
                 }
             }
@@ -761,21 +775,26 @@ private fun InfoRow(icon: ImageVector, label: String, value: String, last: Boole
 
 @Composable
 private fun SourcePicker(source: TestSource, enabled: Boolean, onChange: (TestSource) -> Unit) {
+    val offered = TestSource.entries.filter { it.offered }
+    val listState = rememberLazyListState()
+    LaunchedEffect(source) {
+        val idx = offered.indexOf(source)
+        if (idx >= 0) listState.animateScrollToItem(idx)
+    }
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp),
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TestSource.entries.filter { it.offered }.forEach { s ->
+            itemsIndexed(offered, key = { _, s -> s.name }) { _, s ->
                 val selected = s == source
                 FilterChip(
                     selected = selected,
                     enabled = enabled,
                     onClick = { onChange(s) },
-                    label = { Text(s.title) },
+                    label = { Text(s.title, maxLines = 1, softWrap = false) },
                     shape = CircleShape,
                     leadingIcon = if (selected) {
                         { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
